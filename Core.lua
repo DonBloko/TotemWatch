@@ -3070,6 +3070,25 @@ local function SpecApi()
   end
 end
 
+-- 4) Talentzauber im Zauberbuch (WoW Forever hat keine der Talent-Abfragen; die Spezialisierung
+--    heißt dort nur "Shaman"). Erster Treffer zählt: Schlüsseltalente zuerst, dann passive.
+local TREE_SPELLS = {
+  { 17364, 2, "Enhancement" },   -- Sturmschlag
+  { 16166, 1, "Elemental" },     -- Elementarbeherrschung
+  { 16190, 3, "Restoration" },   -- Totem der Manaflut
+  { 16188, 3, "Restoration" },   -- Schnelligkeit der Natur
+  { 16256, 2, "Enhancement" },   -- Schlaghagel
+  { 16089, 1, "Elemental" },     -- Elementarfuror
+}
+local function SpellTree()
+  for _, t in ipairs(TREE_SPELLS) do
+    if IsKnownId(t[1]) then
+      local ok, icon = pcall(GetSpellTexture or error, t[1])
+      return t[2], L[t[3]], ok and icon or nil
+    end
+  end
+end
+
 local function DominantTree(group)
   local bestTab, bestName, bestPts, bestIcon
   for tab = 1, 3 do
@@ -3078,8 +3097,11 @@ local function DominantTree(group)
     if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts, bestIcon = tab, name, pts, icon end
   end
   if bestPts and bestPts > 0 then return bestTab, bestName, bestPts, bestIcon end
+  local stab, sname, sicon = SpellTree()
+  if stab then return stab, sname, 1, sicon end
   local idx, name, icon = SpecApi()
-  if idx then return idx, name, 1, icon end
+  local className = UnitClass and UnitClass("player")
+  if idx and name ~= className and name:upper() ~= "SHAMAN" then return idx, name, 1, icon end
   -- Manche Clients kennen den Verteilungs-Parameter nicht: dann ohne ihn (= aktive Verteilung)
   if group then return DominantTree() end
 end
