@@ -3029,23 +3029,57 @@ local function ApiSpecGroup()
       or (csi and NumCall(csi.GetActiveSpecGroup))
 end
 
--- Talentbaum mit den meisten Punkten: Index, Name, Punkte
--- (GetTalentTabInfo: alt "name, icon, punkte" – neu "id, name, beschreibung, icon, punkte")
+-- Talentbaum mit den meisten Punkten: Index, Name, Punkte, Symbol
+-- Mehrere Wege, weil Clients sich unterscheiden:
+--   1) GetTalentTabInfo (alt "name, icon, punkte" – neu "id, name, beschreibung, icon, punkte")
+--   2) Punkte der einzelnen Talente zusammenzählen (GetTalentInfo: ..., rang an 5. Stelle)
+--   3) Spezialisierung wie in neueren Clients (GetSpecialization / GetSpecializationInfo)
+local function TabInfo(tab, group)
+  if not GetTalentTabInfo then return end
+  local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
+  if not ok then return end
+  local name, pts, icon
+  if type(a) == "number" and type(b) == "string" then name, pts, icon = b, e, d
+  else name, pts, icon = a, c, b end
+  if type(name) ~= "string" or IsSecret(name) then name = nil end
+  pts = tonumber(pts)
+  if pts and IsSecret(pts) then pts = nil end
+  return name, pts, icon
+end
+
+local function SumTalents(tab, group)
+  if not GetNumTalents or not GetTalentInfo then return 0 end
+  local n = NumCall(GetNumTalents, tab, false, false, group) or NumCall(GetNumTalents, tab)
+  if not n then return 0 end
+  local sum = 0
+  for i = 1, n do
+    local ok, _, _, _, _, rank = pcall(GetTalentInfo, tab, i, false, false, group)
+    if ok and type(rank) == "number" and not IsSecret(rank) then sum = sum + rank end
+  end
+  return sum
+end
+
+local function SpecApi()
+  local csi = C_SpecializationInfo
+  local getSpec = GetSpecialization or (csi and csi.GetSpecialization)
+  local getInfo = GetSpecializationInfo or (csi and csi.GetSpecializationInfo)
+  local idx = NumCall(getSpec)
+  if idx and idx > 0 and type(getInfo) == "function" then
+    local ok, _, name, _, icon = pcall(getInfo, idx)
+    if ok and type(name) == "string" and not IsSecret(name) then return idx, name, icon end
+  end
+end
+
 local function DominantTree(group)
-  if not GetTalentTabInfo then return nil end
   local bestTab, bestName, bestPts, bestIcon
   for tab = 1, 3 do
-    local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
-    local name, pts, icon
-    if ok then
-      if type(a) == "number" and type(b) == "string" then name, pts, icon = b, tonumber(e), d
-      else name, pts, icon = a, tonumber(c), b end
-    end
-    if type(name) ~= "string" or IsSecret(name) then name = nil end
-    if not pts or IsSecret(pts) then pts = 0 end
+    local name, pts, icon = TabInfo(tab, group)
+    if not pts or pts == 0 then pts = SumTalents(tab, group) end
     if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts, bestIcon = tab, name, pts, icon end
   end
   if bestPts and bestPts > 0 then return bestTab, bestName, bestPts, bestIcon end
+  local idx, name, icon = SpecApi()
+  if idx then return idx, name, 1, icon end
   -- Manche Clients kennen den Verteilungs-Parameter nicht: dann ohne ihn (= aktive Verteilung)
   if group then return DominantTree() end
 end
@@ -3093,13 +3127,17 @@ function ns.SpecDebug()
     local ok, r = pcall(fn, ...); return ok and tostring(r) or "error" end
   local pts = {}
   for tab = 1, 3 do
-    local ok, a, b, c, d, e = pcall(GetTalentTabInfo or error, tab)
-    pts[#pts + 1] = ok and format("%s/%s/%s", tostring(a), tostring(c), tostring(e)) or "-"
+    local r = { pcall(GetTalentTabInfo or error, tab) }
+    local parts = {}
+    for i = 2, math.min(#r, 7) do parts[#parts + 1] = tostring(r[i]):sub(1, 14) end
+    pts[#pts + 1] = (r[1] and table.concat(parts, ",") or "-") .. " sum=" .. SumTalents(tab)
   end
-  return format("GetActiveTalentGroup=%s GetNumTalentGroups=%s GetActiveSpecGroup=%s GetNumSpecGroups=%s CSI=%s/%s | tabs: %s | key=%s",
+  local tab, name, p = DominantTree()
+  return format("GetActiveTalentGroup=%s GetNumTalentGroups=%s GetActiveSpecGroup=%s GetNumSpecGroups=%s CSI=%s/%s GetSpecialization=%s | tabs: %s | tree=%s %s %s | key=%s",
     v(GetActiveTalentGroup), v(GetNumTalentGroups), v(GetActiveSpecGroup), v(GetNumSpecGroups),
     csi and v(csi.GetActiveSpecGroup) or "-", csi and v(csi.GetNumSpecGroups) or "-",
-    table.concat(pts, "  "), tostring(ActiveSpec()))
+    v(GetSpecialization or (csi and csi.GetSpecialization)),
+    table.concat(pts, " | "), tostring(tab), tostring(name), tostring(p), tostring(ActiveSpec()))
 end
 
 local SPEC_FIELDS = { "callTemplate", "choice", "manual" }
