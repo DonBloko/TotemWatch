@@ -523,8 +523,17 @@ function ns.CreateOptions()
   AddCheck(specBox, 56, -28, "perSpec", L["Separate templates and buttons per talent spec"],
     L["TotemWatch remembers which template each call uses and which totems are on your buttons – separately for each talent spec – and switches automatically when you change spec."],
     function(on) if on and ns.CheckSpecSwitch then TotemWatchDB.lastSpec = ns.ActiveSpec() end end)
-  local specNote = AddNote(specBox, 86, -56, "", 510)
-  specNote:SetTextColor(0.85, 0.85, 0.85)
+  AddNote(specBox, 86, -56, L["Switches automatically when you change spec."], 300)
+  -- Rechts groß: welche Verteilung gerade aktiv ist
+  local specActiveLbl = specBox:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+  specActiveLbl:SetPoint("TOPRIGHT", -14, -9)
+  specActiveLbl:SetText(L["Active now"])
+  local specActiveName = specBox:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+  specActiveName:SetPoint("TOPRIGHT", -14, -25)
+  specActiveName:SetTextColor(0.35, 1, 0.35)
+  local specActiveSub = specBox:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  specActiveSub:SetPoint("TOPRIGHT", -14, -50)
+  specActiveSub:SetTextColor(0.75, 0.75, 0.75)
 
   -- 1) Welcher Ruf nutzt welche Vorlage?
   AddHeader(p, LX, -100, L["Which template does each call use?"])
@@ -666,10 +675,13 @@ function ns.CreateOptions()
   dropdowns[#dropdowns + 1] = { Refresh = function()
     if ns.ActiveSpec then
       local g = ns.ActiveSpec()
-      local txt = format(L["Active talent spec: %s"], "|cffffffff" .. (g and ns.SpecLabel(g) or "-") .. "|r")
-      if g == nil then txt = txt .. " – |cff888888" .. L["no talent points spent yet"] .. "|r"
-      elseif type(g) ~= "number" then txt = txt .. " – |cff888888" .. L["detected by your main talent tree"] .. "|r" end
-      specNote:SetText(txt)
+      local tree = g and ns.SpecTreeName(g)
+      local nr = type(g) == "number" and format(L["Talent spec %d"], g) or nil
+      specActiveName:SetText(tree or nr or "–")
+      if not tree then specActiveSub:SetText(L["no talent points spent yet"])
+      elseif nr then specActiveSub:SetText(nr)
+      else specActiveSub:SetText(L["by your main talent tree"]) end
+      specActiveName:SetAlpha(TotemWatchDB.perSpec == false and 0.4 or 1)
       local icon = ns.SpecTreeIcon and g and ns.SpecTreeIcon(g)
       specIcon:SetTexture(icon or "Interface\\Icons\\Spell_Nature_BloodLust")
     end

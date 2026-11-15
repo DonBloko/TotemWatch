@@ -3046,6 +3046,8 @@ local function DominantTree(group)
     if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts, bestIcon = tab, name, pts, icon end
   end
   if bestPts and bestPts > 0 then return bestTab, bestName, bestPts, bestIcon end
+  -- Manche Clients kennen den Verteilungs-Parameter nicht: dann ohne ihn (= aktive Verteilung)
+  if group then return DominantTree() end
 end
 
 -- Schlüssel der aktiven Verteilung: 1/2 laut Spiel; meldet das Spiel keine zweite Verteilung,
