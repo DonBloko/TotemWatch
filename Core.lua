@@ -3010,33 +3010,88 @@ ns.SetupSecure = SetupSecure
 -- Was du in einer Verteilung einstellst, gehört zu ihr. Beim Wechsel wird der Stand der alten
 -- Verteilung gespeichert und der der neuen geladen (beim ersten Mal: der bisherige Stand).
 ---------------------------------------------------------------------------
-local function ActiveSpec()
-  if GetActiveTalentGroup then
-    local ok, g = pcall(GetActiveTalentGroup)
-    if ok and type(g) == "number" and not IsSecret(g) then return g end
+-- Zahl aus einer API holen (nil, wenn die Funktion fehlt, scheitert oder geheim ist)
+local function NumCall(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local ok, v = pcall(fn, ...)
+  if ok and type(v) == "number" and not IsSecret(v) then return v end
+end
+
+-- Anzahl Talentverteilungen laut Spiel (verschiedene Clients, verschiedene Namen)
+local function NumSpecGroups()
+  local csi = C_SpecializationInfo
+  return NumCall(GetNumTalentGroups, false, false) or NumCall(GetNumSpecGroups)
+      or (csi and NumCall(csi.GetNumSpecGroups)) or 0
+end
+local function ApiSpecGroup()
+  local csi = C_SpecializationInfo
+  return NumCall(GetActiveTalentGroup, false, false) or NumCall(GetActiveSpecGroup)
+      or (csi and NumCall(csi.GetActiveSpecGroup))
+end
+
+-- Talentbaum mit den meisten Punkten: Index, Name, Punkte
+-- (GetTalentTabInfo: alt "name, icon, punkte" – neu "id, name, beschreibung, icon, punkte")
+local function DominantTree(group)
+  if not GetTalentTabInfo then return nil end
+  local bestTab, bestName, bestPts
+  for tab = 1, 3 do
+    local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
+    local name, pts
+    if ok then
+      if type(a) == "number" and type(b) == "string" then name, pts = b, tonumber(e)
+      else name, pts = a, tonumber(c) end
+    end
+    if type(name) ~= "string" or IsSecret(name) then name = nil end
+    if not pts or IsSecret(pts) then pts = 0 end
+    if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts = tab, name, pts end
   end
-  return 1
+  if bestPts and bestPts > 0 then return bestTab, bestName, bestPts end
+end
+
+-- Schlüssel der aktiven Verteilung: 1/2 laut Spiel; meldet das Spiel keine zweite Verteilung,
+-- dient der Hauptbaum als Kennung ("tree2" = Verstärkung usw.) – so klappt der Wechsel trotzdem.
+local function ActiveSpec()
+  if NumSpecGroups() > 1 then
+    local g = ApiSpecGroup()
+    if g then return g end
+  end
+  local tab = DominantTree()
+  if tab then return "tree" .. tab end
+  return nil                                  -- noch keine Talentpunkte (oder gerade beim Wechsel)
 end
 ns.ActiveSpec = ActiveSpec
 
 function ns.HasDualSpec()
-  if not GetNumTalentGroups then return false end
-  local ok, n = pcall(GetNumTalentGroups)
-  return ok and type(n) == "number" and not IsSecret(n) and n > 1
+  return NumSpecGroups() > 1
 end
 
 -- Name des Talentbaums mit den meisten Punkten (z. B. "Enhancement")
-function ns.SpecTreeName(group)
-  if not GetTalentTabInfo then return nil end
-  local best, bestPts
+function ns.SpecTreeName(key)
+  local _, name = DominantTree(type(key) == "number" and key or nil)
+  return name
+end
+
+-- Anzeige: "2 (Enhancement)" bzw. nur "Enhancement"
+function ns.SpecLabel(key)
+  local tree = ns.SpecTreeName(key)
+  if type(key) == "number" then return tostring(key) .. (tree and (" (" .. tree .. ")") or "") end
+  return tree or tostring(key)
+end
+
+-- Für /tw debug
+function ns.SpecDebug()
+  local csi = C_SpecializationInfo
+  local function v(fn, ...) if type(fn) ~= "function" then return "-" end
+    local ok, r = pcall(fn, ...); return ok and tostring(r) or "error" end
+  local pts = {}
   for tab = 1, 3 do
-    local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
-    local p = ok and (tonumber(e) or tonumber(c)) or 0
-    if IsSecret(p) then p = 0 end
-    local name = ok and (type(a) == "string" and not IsSecret(a)) and a or nil
-    if name and (not bestPts or p > bestPts) then best, bestPts = name, p end
+    local ok, a, b, c, d, e = pcall(GetTalentTabInfo or error, tab)
+    pts[#pts + 1] = ok and format("%s/%s/%s", tostring(a), tostring(c), tostring(e)) or "-"
   end
-  if bestPts and bestPts > 0 then return best end
+  return format("GetActiveTalentGroup=%s GetNumTalentGroups=%s GetActiveSpecGroup=%s GetNumSpecGroups=%s CSI=%s/%s | tabs: %s | key=%s",
+    v(GetActiveTalentGroup), v(GetNumTalentGroups), v(GetActiveSpecGroup), v(GetNumSpecGroups),
+    csi and v(csi.GetActiveSpecGroup) or "-", csi and v(csi.GetNumSpecGroups) or "-",
+    table.concat(pts, "  "), tostring(ActiveSpec()))
 end
 
 local SPEC_FIELDS = { "callTemplate", "choice", "manual" }
@@ -3087,6 +3142,7 @@ function ns.CheckSpecSwitch(quiet)
     return
   end
   local new = ActiveSpec()
+  if new == nil then return end
   local old = TotemWatchDB.lastSpec
   if old == new then return end
   if InCombatLockdown() then state.pendingSpec = true; return end   -- nach dem Kampf
@@ -3102,9 +3158,8 @@ function ns.CheckSpecSwitch(quiet)
   if ns.UpdateCallLabels then pcall(ns.UpdateCallLabels) end
   if ns.RefreshOptions then pcall(ns.RefreshOptions) end
   if not quiet and ns.ShowMessage then
-    local tree = ns.SpecTreeName(new)
     local what = loaded and L["templates and buttons switched"] or L["your setup is now saved for this spec, too"]
-    ns.ShowMessage(format(L["Talent spec %d%s: %s"], new, tree and (" (" .. tree .. ")") or "", what), 0.4, 0.8, 1)
+    ns.ShowMessage(format(L["Talent spec %s: %s"], ns.SpecLabel(new), what), 0.4, 0.8, 1)
   end
 end
 
@@ -3821,6 +3876,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     if not ns.combatLogAllowed then Timed("Other shamans", ScanOtherBuffs) end
     -- Leiste von Call of the Elements regelmäßig prüfen (du kannst sie auch selbst umstellen)
     if not InCombatLockdown() and ns.SyncMultiCast then Timed("Totem bar sync", ns.SyncMultiCast) end
+    if not InCombatLockdown() and state.setupDone and ns.CheckSpecSwitch then Timed("Talent spec", ns.CheckSpecSwitch) end
     Timed("Visibility", UpdateVisibility)
   end
   -- Anzeige: im Kampf 5x, sonst 2x pro Sekunde (Ereignisse wie Totem gestellt aktualisieren sofort)
@@ -3954,6 +4010,9 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("SPELLS_CHANGED")
 pcall(ev.RegisterEvent, ev, "ACTIVE_TALENT_GROUP_CHANGED")   -- zweite Talentverteilung (nicht in jedem Client)
 pcall(ev.RegisterEvent, ev, "PLAYER_TALENT_UPDATE")
+pcall(ev.RegisterEvent, ev, "CHARACTER_POINTS_CHANGED")
+pcall(ev.RegisterEvent, ev, "PLAYER_SPECIALIZATION_CHANGED")
+pcall(ev.RegisterEvent, ev, "ACTIVE_PLAYER_SPECIALIZATION_CHANGED")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -4054,7 +4113,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if type(u) == "string" then plates[u] = nil end
     return
   end
-  if event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
+  if event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "CHARACTER_POINTS_CHANGED"
+     or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" then
     if state.setupDone and ns.CheckSpecSwitch then SafeCall("Spec", ns.CheckSpecSwitch) end
     return
   end
@@ -4140,6 +4200,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
   elseif event == "SPELLS_CHANGED" then
     ScanSpellbook(); BuildNameLookup()
     if state.setupDone then SetupSecure() end
+    if state.setupDone and ns.CheckSpecSwitch then SafeCall("Spec", ns.CheckSpecSwitch) end   -- Verteilung gewechselt?
   elseif event == "PLAYER_EQUIPMENT_CHANGED" then
     if state.setupDone and not InCombatLockdown() then AutoWeapon() end   -- andere Waffe: Empfehlung neu prüfen
   elseif event == "PLAYER_TARGET_CHANGED" then
@@ -4343,6 +4404,7 @@ SlashCmdList.TOTEMWATCH = function(msg)
     for key in pairs(ns.TOTEMS) do if IsKnown(key) then known[#known + 1] = TotemName(key) end end
     p(L["Diagnostics:"])
     print("  Client-Interface: " .. tostring(select(4, GetBuildInfo())))
+    if ns.SpecDebug then print("  Spec: " .. ns.SpecDebug()) end
     print(L["  Combat log active: "] .. (ns.combatLogAllowed and L["yes"] or L["no"]))
     print(L["  Buttons set up: "] .. (state.setupDone and L["yes"] or L["NO"]))
     print(L["  Window visible: "] .. (frame:IsShown() and L["yes"] or L["no"]) ..

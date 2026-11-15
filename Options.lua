@@ -643,9 +643,9 @@ function ns.CreateOptions()
   dropdowns[#dropdowns + 1] = { Refresh = function()
     if ns.ActiveSpec then
       local g = ns.ActiveSpec()
-      local tree = ns.SpecTreeName and ns.SpecTreeName(g)
-      local txt = format(L["Active talent spec: %d%s"], g, tree and (" (" .. tree .. ")") or "")
-      if ns.HasDualSpec and not ns.HasDualSpec() then txt = txt .. " – |cff888888" .. L["no second spec learned yet"] .. "|r" end
+      local txt = format(L["Active talent spec: %s"], g and ns.SpecLabel(g) or "-")
+      if g == nil then txt = txt .. " – |cff888888" .. L["no talent points spent yet"] .. "|r"
+      elseif type(g) ~= "number" then txt = txt .. " – |cff888888" .. L["detected by your main talent tree"] .. "|r" end
       specNote:SetText(txt)
     end
     if editId and not ns.TemplateById(editId) then editId = nil end
