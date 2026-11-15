@@ -632,8 +632,22 @@ function ns.CreateOptions()
     end)
   end)
 
+  -- 3) Zweite Talentverteilung
+  AddHeader(p, LX, -414, L["Dual talent specialization"])
+  AddCheck(p, LX, -434, "perSpec", L["Separate templates and buttons per talent spec"],
+    L["TotemWatch remembers which template each call uses and which totems are on your buttons – separately for each talent spec – and switches automatically when you change spec."],
+    function(on) if on and ns.CheckSpecSwitch then TotemWatchDB.lastSpec = ns.ActiveSpec() end end)
+  local specNote = AddNote(p, LX + 30, -462, "", 560)
+
   -- Zustand: Ruf gelernt? Name im Eingabefeld passend zur gewählten Vorlage
   dropdowns[#dropdowns + 1] = { Refresh = function()
+    if ns.ActiveSpec then
+      local g = ns.ActiveSpec()
+      local tree = ns.SpecTreeName and ns.SpecTreeName(g)
+      local txt = format(L["Active talent spec: %d%s"], g, tree and (" (" .. tree .. ")") or "")
+      if ns.HasDualSpec and not ns.HasDualSpec() then txt = txt .. " – |cff888888" .. L["no second spec learned yet"] .. "|r" end
+      specNote:SetText(txt)
+    end
     if editId and not ns.TemplateById(editId) then editId = nil end
     if not editId and Templates()[1] then editId = Templates()[1].id end
     local tp = CurrentTpl()

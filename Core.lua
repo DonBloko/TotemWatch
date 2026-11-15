@@ -45,6 +45,7 @@ local DEFAULTS = {
   shortHints = true,    -- nur eine Hinweiszeile (nächster Schritt)
   afterCombat = 8,      -- Sekunden, die die Leiste nach dem Kampf sichtbar bleibt
   showTemplates = true, -- Vorlagen-Knopf links an der Leiste
+  perSpec = true,       -- zweite Talentverteilung: Vorlagen und Knöpfe je Verteilung
 }
 
 ---------------------------------------------------------------------------
@@ -3004,6 +3005,109 @@ local function SetupSecure()
 end
 ns.SetupSecure = SetupSecure
 
+---------------------------------------------------------------------------
+-- Zweite Talentverteilung: Vorlagen und Knöpfe je Talentverteilung merken
+-- Was du in einer Verteilung einstellst, gehört zu ihr. Beim Wechsel wird der Stand der alten
+-- Verteilung gespeichert und der der neuen geladen (beim ersten Mal: der bisherige Stand).
+---------------------------------------------------------------------------
+local function ActiveSpec()
+  if GetActiveTalentGroup then
+    local ok, g = pcall(GetActiveTalentGroup)
+    if ok and type(g) == "number" and not IsSecret(g) then return g end
+  end
+  return 1
+end
+ns.ActiveSpec = ActiveSpec
+
+function ns.HasDualSpec()
+  if not GetNumTalentGroups then return false end
+  local ok, n = pcall(GetNumTalentGroups)
+  return ok and type(n) == "number" and not IsSecret(n) and n > 1
+end
+
+-- Name des Talentbaums mit den meisten Punkten (z. B. "Enhancement")
+function ns.SpecTreeName(group)
+  if not GetTalentTabInfo then return nil end
+  local best, bestPts
+  for tab = 1, 3 do
+    local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
+    local p = ok and (tonumber(e) or tonumber(c)) or 0
+    if IsSecret(p) then p = 0 end
+    local name = ok and (type(a) == "string" and not IsSecret(a)) and a or nil
+    if name and (not bestPts or p > bestPts) then best, bestPts = name, p end
+  end
+  if bestPts and bestPts > 0 then return best end
+end
+
+local SPEC_FIELDS = { "callTemplate", "choice", "manual" }
+local function CopyTable(src)
+  local t = {}
+  for k, v in pairs(src or {}) do t[k] = v end
+  return t
+end
+
+local function SaveSpec(g)
+  TotemWatchDB.specs = TotemWatchDB.specs or {}
+  local s = {}
+  for _, f in ipairs(SPEC_FIELDS) do s[f] = CopyTable(TotemWatchDB[f]) end
+  s.weaponManual = TotemWatchDB.weaponManual
+  TotemWatchDB.specs[g] = s
+end
+
+local function LoadSpec(g)
+  local s = TotemWatchDB.specs and TotemWatchDB.specs[g]
+  if not s then return false end
+  for _, f in ipairs(SPEC_FIELDS) do
+    local live = TotemWatchDB[f]
+    wipe(live)                                -- gleiche Tabelle behalten (Optionen greifen darauf zu)
+    for k, v in pairs(s[f] or {}) do live[k] = v end
+  end
+  TotemWatchDB.weaponManual = s.weaponManual
+  return true
+end
+
+-- Gespeicherte Wahl auf die Knöpfe legen (SetupSecure behält sonst die aktuelle Belegung)
+local function ApplyChoiceToButtons()
+  local choice = TotemWatchDB.choice
+  ns.autoAssigning = true
+  for s = 1, 4 do
+    local cur = KnownChoice(choice["slot" .. s], TotemIds(s))
+    if cur then slots[s]:SetAttribute("spell1", cur) end
+  end
+  local w = KnownChoice(choice.weapon, ns.WEAPON_SPELLS)
+  if w then weaponBtn:SetAttribute("spell1", w) end
+  local sh = KnownChoice(choice.shield, ns.SHIELD_SPELLS)
+  if sh then shieldBtn:SetAttribute("spell1", sh) end
+  ns.autoAssigning = false
+end
+
+function ns.CheckSpecSwitch(quiet)
+  if not TotemWatchDB or TotemWatchDB.perSpec == false then
+    if TotemWatchDB then TotemWatchDB.lastSpec = ActiveSpec() end
+    return
+  end
+  local new = ActiveSpec()
+  local old = TotemWatchDB.lastSpec
+  if old == new then return end
+  if InCombatLockdown() then state.pendingSpec = true; return end   -- nach dem Kampf
+  state.pendingSpec = nil
+  if old then SaveSpec(old) end
+  TotemWatchDB.lastSpec = new
+  if not old then return end                  -- erstes Mal: nur merken
+  local loaded = LoadSpec(new)
+  wipe(state.lastRec)
+  ApplyChoiceToButtons()
+  SetupSecure()
+  if ns.SyncMultiCast then pcall(ns.SyncMultiCast) end
+  if ns.UpdateCallLabels then pcall(ns.UpdateCallLabels) end
+  if ns.RefreshOptions then pcall(ns.RefreshOptions) end
+  if not quiet and ns.ShowMessage then
+    local tree = ns.SpecTreeName(new)
+    local what = loaded and L["templates and buttons switched"] or L["your setup is now saved for this spec, too"]
+    ns.ShowMessage(format(L["Talent spec %d%s: %s"], new, tree and (" (" .. tree .. ")") or "", what), 0.4, 0.8, 1)
+  end
+end
+
 -- Außerhalb des Kampfes: Knopf automatisch auf die Empfehlung setzen, wenn diese sich ändert
 local function AutoAssign(s, key)
   state.curRec = state.curRec or {}
@@ -3848,6 +3952,8 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("SPELLS_CHANGED")
+pcall(ev.RegisterEvent, ev, "ACTIVE_TALENT_GROUP_CHANGED")   -- zweite Talentverteilung (nicht in jedem Client)
+pcall(ev.RegisterEvent, ev, "PLAYER_TALENT_UPDATE")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -3948,6 +4054,10 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if type(u) == "string" then plates[u] = nil end
     return
   end
+  if event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
+    if state.setupDone and ns.CheckSpecSwitch then SafeCall("Spec", ns.CheckSpecSwitch) end
+    return
+  end
   if event == "ADDON_LOADED" then
     local name = ...
     if name == ADDON then
@@ -4022,6 +4132,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
     end
     SafeCall(L["Visibility"], ApplyVisibilityDriver)
     SafeCall(L["Buttons"], SetupSecure)
+    SafeCall("Spec", ns.CheckSpecSwitch, true)   -- Verteilung seit dem letzten Mal gewechselt?
     SafeCall("Masque", ns.SetupMasque)
     for s = 1, 4 do SafeCall("Totems", CheckDestroyed, s) end
     if ns.CreateOptions then SafeCall(L["Options"], ns.CreateOptions) end
@@ -4048,6 +4159,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
     wipe(state.lastRec)   -- Empfehlungen neu auf die Knöpfe legen
     wipe(state.slotMsg)   -- im nächsten Kampf wieder melden
     if state.pendingSecure then ApplyPosition(); SetupSecure(); ApplyVisibilityDriver() end
+    if state.pendingSpec then SafeCall("Spec", ns.CheckSpecSwitch) end
     -- Leiste nach dem Kampf noch ein paar Sekunden zeigen (z. B. für Totemic Recall):
     -- der Sichtbarkeits-Treiber selbst sagt in dieser Zeit "anzeigen", danach wieder "nur im Kampf"
     local linger = TotemWatchDB.afterCombat or 0

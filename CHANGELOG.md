@@ -1,5 +1,10 @@
 # TotemWatch – Changelog
 
+## 1.5.0
+
+### New
+- **Dual talent specialization**: TotemWatch remembers which template each call uses and which totems are on your buttons separately for each talent spec, and switches automatically when you change spec (options → Calls). The first time you switch, your current setup is taken over for the new spec.
+
 ## 1.4.0
 
 ### New
