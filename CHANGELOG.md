@@ -4,6 +4,7 @@
 
 ### New
 - **Dual talent specialization**: TotemWatch remembers which template each call uses and which totems are on your buttons separately for each talent spec, and switches automatically when you change spec (options → Calls). The first time you switch, your current setup is taken over for the new spec. On WoW Forever the spec is recognised by the talent tree with the most points.
+- **Rules for 95 dungeon bosses** in 29 dungeons – including the new Forever dungeons (Hall of Thanes, Ruins of Lordaeron, Drowned City, Krol'dok Stronghold, Excavation Site): Tremor against fear, sleep and mind control, cleansing totems against poison and disease, resistance totems against fire, frost and nature damage. Bosses are recognised by their English or German name.
 
 ### Improved
 - The TotemWatch message in chat now appears only on the very first start.
