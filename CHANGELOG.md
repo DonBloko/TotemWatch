@@ -3,7 +3,10 @@
 ## 1.5.0
 
 ### New
-- **Dual talent specialization**: TotemWatch remembers which template each call uses and which totems are on your buttons separately for each talent spec, and switches automatically when you change spec (options → Calls). The first time you switch, your current setup is taken over for the new spec.
+- **Dual talent specialization**: TotemWatch remembers which template each call uses and which totems are on your buttons separately for each talent spec, and switches automatically when you change spec (options → Calls). The first time you switch, your current setup is taken over for the new spec. On WoW Forever the spec is recognised by the talent tree with the most points.
+
+### Improved
+- The TotemWatch message in chat now appears only on the very first start.
 
 ## 1.4.0
 
