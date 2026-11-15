@@ -4196,7 +4196,10 @@ ev:SetScript("OnEvent", function(_, event, ...)
     SafeCall("Masque", ns.SetupMasque)
     for s = 1, 4 do SafeCall("Totems", CheckDestroyed, s) end
     if ns.CreateOptions then SafeCall(L["Options"], ns.CreateOptions) end
-    print(L["|cff0070deTotemWatch|r loaded – /tw for options, /tw debug if something is wrong."])
+    if not TotemWatchDB.loadMsgShown then         -- nur beim allerersten Start im Chat
+      TotemWatchDB.loadMsgShown = true
+      print(L["|cff0070deTotemWatch|r loaded – /tw for options, /tw debug if something is wrong."])
+    end
   elseif event == "SPELLS_CHANGED" then
     ScanSpellbook(); BuildNameLookup()
     if state.setupDone then SetupSecure() end
