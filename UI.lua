@@ -381,6 +381,10 @@ end
 ---------------------------------------------------------------------------
 -- Neuigkeiten je Version (neueste zuerst). Kurz und für Spieler geschrieben, nicht der volle Changelog.
 local NEWS = {
+  { version = "1.5.0", pic = "calls", items = {
+    L["Dual talent spec: your call templates and the totems on your buttons are saved per talent spec and switch automatically when you change spec."],
+    L["You find the switch at the top of /tw > Calls – the blue box also shows which spec is active."],
+  } },
   { version = "1.4.0", pic = "calls", items = {
     L["Templates for Call of the Elements, Ancestors and Spirits – create them with a name under /tw > Calls."],
     L["Right-click the Call button to choose the call; the template name is shown next to it."],

@@ -3033,19 +3033,19 @@ end
 -- (GetTalentTabInfo: alt "name, icon, punkte" – neu "id, name, beschreibung, icon, punkte")
 local function DominantTree(group)
   if not GetTalentTabInfo then return nil end
-  local bestTab, bestName, bestPts
+  local bestTab, bestName, bestPts, bestIcon
   for tab = 1, 3 do
     local ok, a, b, c, d, e = pcall(GetTalentTabInfo, tab, false, false, group)
-    local name, pts
+    local name, pts, icon
     if ok then
-      if type(a) == "number" and type(b) == "string" then name, pts = b, tonumber(e)
-      else name, pts = a, tonumber(c) end
+      if type(a) == "number" and type(b) == "string" then name, pts, icon = b, tonumber(e), d
+      else name, pts, icon = a, tonumber(c), b end
     end
     if type(name) ~= "string" or IsSecret(name) then name = nil end
     if not pts or IsSecret(pts) then pts = 0 end
-    if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts = tab, name, pts end
+    if name and (not bestPts or pts > bestPts) then bestTab, bestName, bestPts, bestIcon = tab, name, pts, icon end
   end
-  if bestPts and bestPts > 0 then return bestTab, bestName, bestPts end
+  if bestPts and bestPts > 0 then return bestTab, bestName, bestPts, bestIcon end
 end
 
 -- Schlüssel der aktiven Verteilung: 1/2 laut Spiel; meldet das Spiel keine zweite Verteilung,
@@ -3069,6 +3069,12 @@ end
 function ns.SpecTreeName(key)
   local _, name = DominantTree(type(key) == "number" and key or nil)
   return name
+end
+
+-- Symbol des Hauptbaums (für das Optionsmenü)
+function ns.SpecTreeIcon(key)
+  local _, _, _, icon = DominantTree(type(key) == "number" and key or nil)
+  if (type(icon) == "string" or type(icon) == "number") and not IsSecret(icon) then return icon end
 end
 
 -- Anzeige: "2 (Enhancement)" bzw. nur "Enhancement"

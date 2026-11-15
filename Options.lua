@@ -496,12 +496,42 @@ function ns.CreateOptions()
     return editId and ns.TemplateById(editId)
   end
 
+  -- 0) Talentverteilung: hervorgehobener Kasten ganz oben (sonst übersieht man die Funktion)
+  local specBox = CreateFrame("Frame", nil, p)
+  specBox:SetPoint("TOPLEFT", LX - 6, -4)
+  specBox:SetSize(604, 78)
+  do
+    local bg = specBox:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(); bg:SetColorTexture(0.0, 0.44, 0.87, 0.14)
+    local function Edge(a1, a2, w, h)
+      local t = specBox:CreateTexture(nil, "BORDER")
+      t:SetColorTexture(0.0, 0.44, 0.87, 0.85)
+      t:SetPoint(a1); t:SetPoint(a2)
+      if w then t:SetWidth(w) else t:SetHeight(h) end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", nil, 1); Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+    Edge("TOPLEFT", "BOTTOMLEFT", 1); Edge("TOPRIGHT", "BOTTOMRIGHT", 1)
+  end
+  local specIcon = specBox:CreateTexture(nil, "ARTWORK")
+  specIcon:SetSize(40, 40)
+  specIcon:SetPoint("TOPLEFT", 10, -10)
+  specIcon:SetTexture("Interface\\Icons\\Spell_Nature_BloodLust")
+  specIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  local specHead = specBox:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+  specHead:SetPoint("TOPLEFT", 60, -8)
+  specHead:SetText(L["Dual talent specialization"])
+  AddCheck(specBox, 56, -28, "perSpec", L["Separate templates and buttons per talent spec"],
+    L["TotemWatch remembers which template each call uses and which totems are on your buttons – separately for each talent spec – and switches automatically when you change spec."],
+    function(on) if on and ns.CheckSpecSwitch then TotemWatchDB.lastSpec = ns.ActiveSpec() end end)
+  local specNote = AddNote(specBox, 86, -56, "", 510)
+  specNote:SetTextColor(0.85, 0.85, 0.85)
+
   -- 1) Welcher Ruf nutzt welche Vorlage?
-  AddHeader(p, LX, -8, L["Which template does each call use?"])
+  AddHeader(p, LX, -100, L["Which template does each call use?"])
   local callStatus = {}
   for ci, c in ipairs(ns.CALLS) do
     local x = LX + (ci - 1) * 200
-    AddDropdown(p, x, -28, L[c.names[1]], 186,
+    AddDropdown(p, x, -120, L[c.names[1]], 186,
       function()
         local its = {}
         if c.key == "elements" then its[#its + 1] = { value = "buttons", text = L["Follow my TotemWatch buttons"] } end
@@ -519,14 +549,14 @@ function ns.CreateOptions()
         SyncNow(); RefreshPanel()
       end,
       L["Choose a saved template for this call. TotemWatch puts its totems on the game's totem bar (out of combat)."], true)
-    callStatus[c.key] = AddNote(p, x, -74, "", 186)
+    callStatus[c.key] = AddNote(p, x, -166, "", 186)
   end
 
   -- 2) Vorlagen bearbeiten
-  AddHeader(p, LX, -108, L["Edit templates"])
-  AddNote(p, LX, -126, L["Create templates with a name (e.g. \"Dungeon AoE\", \"Raid melee\") and choose above which call uses which template."], 590)
+  AddHeader(p, LX, -200, L["Edit templates"])
+  AddNote(p, LX, -218, L["Create templates with a name (e.g. \"Dungeon AoE\", \"Raid melee\") and choose above which call uses which template."], 590)
 
-  local editDrop = AddDropdown(p, LX, -150, L["Template"], 230,
+  local editDrop = AddDropdown(p, LX, -242, L["Template"], 230,
     function()
       local its = {}
       for _, tp in ipairs(Templates()) do its[#its + 1] = { value = tp.id, text = tp.name } end
@@ -536,11 +566,11 @@ function ns.CreateOptions()
     function() local tp = CurrentTpl(); return tp and tp.id or false end,
     function(v) editId = v or nil; RefreshPanel() end)
 
-  AddButton(p, LX + 240, -168, L["New"], 90, function()
+  AddButton(p, LX + 240, -260, L["New"], 90, function()
     editId = NewTemplate(format(L["Template %d"], #Templates() + 1))
     RefreshPanel()
   end)
-  AddButton(p, LX + 336, -168, L["Delete"], 90, function()
+  AddButton(p, LX + 336, -260, L["Delete"], 90, function()
     if not editId then return end
     for i, tp in ipairs(Templates()) do
       if tp.id == editId then table.remove(TotemWatchDB.templates, i); break end
@@ -553,11 +583,11 @@ function ns.CreateOptions()
 
   -- Name
   local nameLabel = p:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  nameLabel:SetPoint("TOPLEFT", LX, -204)
+  nameLabel:SetPoint("TOPLEFT", LX, -296)
   nameLabel:SetText(L["Name"])
   local nameBox = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
   nameBox:SetSize(224, 22)
-  nameBox:SetPoint("TOPLEFT", LX + 6, -222)
+  nameBox:SetPoint("TOPLEFT", LX + 6, -314)
   nameBox:SetAutoFocus(false)
   nameBox:SetMaxLetters(32)
   local function SaveName()
@@ -596,7 +626,7 @@ function ns.CreateOptions()
       return its
     end
     local col, row = (s - 1) % 2, math.floor((s - 1) / 2)
-    AddDropdown(p, LX + col * 240, -256 - row * 52, ns.SLOT_NAMES[s], 230, items,
+    AddDropdown(p, LX + col * 240, -348 - row * 52, ns.SLOT_NAMES[s], 230, items,
       function()
         local tp = CurrentTpl()
         return (tp and tp.t[s]) or false
@@ -609,7 +639,7 @@ function ns.CreateOptions()
       end, nil, true)
   end
 
-  AddButton(p, LX + 4, -372, L["Take from buttons"], 190, function()
+  AddButton(p, LX + 4, -464, L["Take from buttons"], 190, function()
     OutOfCombat(function()
       local t = {}
       for s = 1, 4 do t[s] = TotemKeyFromSpell(ns.slots[s]:GetAttribute("spell1")) end
@@ -619,7 +649,7 @@ function ns.CreateOptions()
       Note(format(L["Template saved: %s"], ns.TemplateById(editId).name))
     end)
   end)
-  AddButton(p, LX + 200, -372, L["Put on buttons"], 190, function()
+  AddButton(p, LX + 200, -464, L["Put on buttons"], 190, function()
     OutOfCombat(function()
       local tp = CurrentTpl()
       if not tp then return end
@@ -632,21 +662,16 @@ function ns.CreateOptions()
     end)
   end)
 
-  -- 3) Zweite Talentverteilung
-  AddHeader(p, LX, -414, L["Dual talent specialization"])
-  AddCheck(p, LX, -434, "perSpec", L["Separate templates and buttons per talent spec"],
-    L["TotemWatch remembers which template each call uses and which totems are on your buttons – separately for each talent spec – and switches automatically when you change spec."],
-    function(on) if on and ns.CheckSpecSwitch then TotemWatchDB.lastSpec = ns.ActiveSpec() end end)
-  local specNote = AddNote(p, LX + 30, -462, "", 560)
-
   -- Zustand: Ruf gelernt? Name im Eingabefeld passend zur gewählten Vorlage
   dropdowns[#dropdowns + 1] = { Refresh = function()
     if ns.ActiveSpec then
       local g = ns.ActiveSpec()
-      local txt = format(L["Active talent spec: %s"], g and ns.SpecLabel(g) or "-")
+      local txt = format(L["Active talent spec: %s"], "|cffffffff" .. (g and ns.SpecLabel(g) or "-") .. "|r")
       if g == nil then txt = txt .. " – |cff888888" .. L["no talent points spent yet"] .. "|r"
       elseif type(g) ~= "number" then txt = txt .. " – |cff888888" .. L["detected by your main talent tree"] .. "|r" end
       specNote:SetText(txt)
+      local icon = ns.SpecTreeIcon and g and ns.SpecTreeIcon(g)
+      specIcon:SetTexture(icon or "Interface\\Icons\\Spell_Nature_BloodLust")
     end
     if editId and not ns.TemplateById(editId) then editId = nil end
     if not editId and Templates()[1] then editId = Templates()[1].id end
