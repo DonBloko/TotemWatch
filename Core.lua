@@ -270,10 +270,8 @@ local function TotemData(slot)
   if ok and not IsSecret(have) and not IsSecret(name) and not IsSecret(start) and not IsSecret(duration) then
     -- Werte lesbar (z.B. außerhalb des Kampfes)
     local t = tracked[slot]
-    -- Dauer 0 bei stehendem Totem = ohne Laufzeit (z. B. Flammenzunge-Totem in Forever)
-    if have and name and name ~= "" and duration and duration >= 0 then
+    if have and name and name ~= "" and duration and duration > 0 then
       local key = KeyFromName(name)
-      local permanent = duration <= 0
       -- echte Dauer des gewirkten Rangs lernen
       if t and t.spellID and not t.checked and key == t.key and math.abs(start - t.start) < 3 then
         t.checked = true
@@ -290,11 +288,11 @@ local function TotemData(slot)
           local px, py, pinst
           if fresh then px, py, pinst = PlayerPos() end
           if not px and same then px, py, pinst = t.x, t.y, t.inst end
-          tracked[slot] = { key = key, start = start, duration = duration, permanent = permanent,
+          tracked[slot] = { key = key, start = start, duration = duration,
                             spellID = same and t.spellID or nil, checked = true,
                             x = px, y = py, inst = pinst }
         else
-          t.start, t.duration, t.permanent = start, duration, permanent
+          t.start, t.duration = start, duration
           -- Position fehlt noch (z.B. Ort war beim Wirken gesperrt): jetzt nachtragen
           if not t.x and fresh then t.x, t.y, t.inst = PlayerPos() end
         end
@@ -311,11 +309,6 @@ local function TotemData(slot)
   if GetTotemTimeLeft then okL, left = pcall(GetTotemTimeLeft, slot) end
   if okL and type(left) == "number" and not IsSecret(left) then
     if left <= 0 then
-      -- Totem ohne Laufzeit meldet immer 0: steht weiter, solange wir es nicht verschwinden sehen
-      if t and t.permanent then
-        local id = ns.TOTEMS[t.key].id
-        return true, SpellName(id) or t.key, t.start, 0, SpellIcon(id), true, true
-      end
       if t and now - t.start > 1 then tracked[slot] = nil end
       return false, "", 0, 0, nil, true, true
     end
@@ -331,9 +324,9 @@ local function TotemData(slot)
   end
 
   -- Sonst: eigene Schätzung
-  if t and (t.permanent or t.start + t.duration > now) then
+  if t and t.start + t.duration > now then
     local id = ns.TOTEMS[t.key].id
-    return true, SpellName(id) or t.key, t.start, t.permanent and 0 or t.duration, SpellIcon(id), true, false
+    return true, SpellName(id) or t.key, t.start, t.duration, SpellIcon(id), true, false
   end
   return false, "", 0, 0, nil, true, false
 end
@@ -375,8 +368,7 @@ local function TrackCast(spellID)
       for slot, key in pairs(keys) do
         if key then
           local learned = TotemWatchDB and TotemWatchDB.durations and TotemWatchDB.durations[ns.TOTEMS[key].id]
-          local dur = learned or ns.TOTEM_DURATION[key] or 120
-          tracked[slot] = { key = key, start = now, duration = dur, permanent = dur <= 0, checked = false,
+          tracked[slot] = { key = key, start = now, duration = learned or ns.TOTEM_DURATION[key] or 120, checked = false,
                             x = px, y = py, inst = pinst }
         end
       end
@@ -390,16 +382,12 @@ local function TrackCast(spellID)
   local learned = TotemWatchDB and TotemWatchDB.durations and TotemWatchDB.durations[spellID]
   local duration = learned or ns.RANK_DURATION[spellID] or ns.TOTEM_DURATION[key] or 120
   local px, py, pinst = PlayerPos()   -- Totem steht dort, wo du es gewirkt hast
-  tracked[slot] = { key = key, start = GetTime(), duration = duration, permanent = duration <= 0,
-                    spellID = spellID, checked = false, x = px, y = py, inst = pinst }
+  tracked[slot] = { key = key, start = GetTime(), duration = duration, spellID = spellID, checked = false,
+                    x = px, y = py, inst = pinst }
 end
 
--- Restzeit für Totems ohne Laufzeit (Dauer 0): sehr groß, wird nicht angezeigt
-local PERM = 86400
-ns.PERM = PERM
-
 local function FormatTime(sec)
-  if not sec or sec <= 0 or sec >= PERM - 60 then return "" end
+  if not sec or sec <= 0 then return "" end
   if sec >= 60 then return format("%dm", ceil(sec / 60)) end
   return format("%d", sec)
 end
@@ -989,8 +977,6 @@ local function SlotStatus(slot, recKey, others)
   local remaining = 0
   if have and name and name ~= "" and duration and duration > 0 then
     remaining = start + duration - GetTime()
-  elseif have and name and name ~= "" and duration == 0 then
-    remaining = PERM                               -- Totem ohne Laufzeit
   end
   if not have or not name or name == "" or remaining <= 0 then
     return "MISSING", nil, 0
@@ -3301,8 +3287,7 @@ local function Refresh()
     local b = slots[s]
     -- Restzeit zuerst (läuft auch, wenn danach etwas ausfällt)
     local tHave, tName, tStart, tDur = TotemData(s)
-    local tLeft = (tHave and tDur and tDur > 0) and (tStart + tDur - now)
-                  or ((tHave and tName and tName ~= "" and tDur == 0) and PERM) or 0
+    local tLeft = (tHave and tDur and tDur > 0) and (tStart + tDur - now) or 0
     b.timer:SetText(FormatTime(tLeft))
     -- Abstand ebenfalls gleich am Anfang zeigen: fällt später etwas aus (im Kampf gesperrte
     -- Werte), soll die Yards-Anzeige trotzdem erscheinen
@@ -3840,8 +3825,6 @@ local function BuildCheck()
         add(false, nm .. L[" instead of "] .. (BaseName(curName) or "?"))
       elseif remaining < 60 then
         add(false, format(L["%s expires in %s – recast shortly before the pull"], nm, FormatTime(remaining)))
-      elseif remaining >= PERM - 60 then
-        add(true, nm)                             -- ohne Laufzeit
       else
         add(true, format("%s (%s)", nm, FormatTime(remaining)))
       end
