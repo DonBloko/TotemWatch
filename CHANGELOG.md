@@ -1,5 +1,11 @@
 # TotemWatch – Changelog
 
+## 1.5.1
+
+### Improved
+- **Flametongue Totem** is recommended again when rogues are in the group: since the WoW Forever hotfix of November 10, weapon totems work alongside poisons and weapon imbues.
+- Totems without a duration (Flametongue Totem on WoW Forever) are no longer shown as missing; they show no timer and no expiry warning.
+
 ## 1.5.0
 
 ### New
