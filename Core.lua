@@ -1887,6 +1887,32 @@ end)
 
 -- Sprachausgabe (Text-to-Speech) für wichtige Warnungen; höchstens alle 8 s derselbe Text
 local lastSpoken = {}
+
+-- Stimme passend zur Sprache des Spiel-Clients (sonst liest z. B. eine deutsche Windows-Stimme
+-- englische Texte vor). Erkennung über den Namen der Windows-Stimme.
+local VOICE_WORDS = {
+  enUS = { "english", "en%-us", "en%-gb" }, enGB = { "english", "en%-gb", "en%-us" },
+  deDE = { "german", "deutsch", "de%-de" },
+  frFR = { "french", "fran", "fr%-fr" }, esES = { "spanish", "espa", "es%-es" },
+  esMX = { "spanish", "espa", "es%-mx" }, itIT = { "italian", "ital", "it%-it" },
+  ptBR = { "portug", "pt%-br" }, ruRU = { "russian", "ru%-ru" },
+}
+local function VoiceList()
+  if not (C_VoiceChat and C_VoiceChat.GetTtsVoices) then return {} end
+  local ok, v = pcall(C_VoiceChat.GetTtsVoices)
+  return ok and type(v) == "table" and v or {}
+end
+local function VoiceForLocale()
+  local words = VOICE_WORDS[GetLocale()] or VOICE_WORDS.enUS
+  local voices = VoiceList()
+  for _, w in ipairs(words) do
+    for _, v in ipairs(voices) do
+      if type(v.name) == "string" and v.name:lower():find(w) then return v end
+    end
+  end
+end
+ns.VoiceList, ns.VoiceForLocale = VoiceList, VoiceForLocale
+
 function ns.Speak(text, force)
   if not text or text == "" or not TotemWatchDB or (not TotemWatchDB.speak and not force) then return end
   text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -1894,15 +1920,16 @@ function ns.Speak(text, force)
   if not force and lastSpoken[text] and now - lastSpoken[text] < 8 then return end
   lastSpoken[text] = now
   local ok = false
+  local match = VoiceForLocale()   -- Stimme in der Sprache des Clients, falls installiert
   -- Weg 1: Blizzards TTS-Oberfläche (neuere Clients)
   if TextToSpeech_Speak and TextToSpeech_GetSelectedVoice and Enum and Enum.TtsVoiceType then
-    ok = pcall(function() TextToSpeech_Speak(text, TextToSpeech_GetSelectedVoice(Enum.TtsVoiceType.Standard)) end)
+    ok = pcall(function() TextToSpeech_Speak(text, match or TextToSpeech_GetSelectedVoice(Enum.TtsVoiceType.Standard)) end)
   end
   -- Weg 2: direkt über C_VoiceChat
   if not ok and C_VoiceChat and C_VoiceChat.SpeakText and C_VoiceChat.GetTtsVoices then
     ok = pcall(function()
       local voices = C_VoiceChat.GetTtsVoices()
-      local voice = voices and voices[1] and voices[1].voiceID or 0
+      local voice = (match and match.voiceID) or (voices and voices[1] and voices[1].voiceID) or 0
       local dest = (Enum and Enum.VoiceTtsDestination and Enum.VoiceTtsDestination.LocalPlayback) or 1
       C_VoiceChat.SpeakText(voice, text, dest, 0, 100)
     end)
@@ -4476,6 +4503,13 @@ SlashCmdList.TOTEMWATCH = function(msg)
     p(L["Diagnostics:"])
     print("  Client-Interface: " .. tostring(select(4, GetBuildInfo())))
     if ns.SpecDebug then print("  Spec: " .. ns.SpecDebug()) end
+    do   -- Sprachausgabe: installierte Stimmen und die gewählte
+      local names = {}
+      for _, v in ipairs(ns.VoiceList()) do names[#names + 1] = tostring(v.name) end
+      local m = ns.VoiceForLocale()
+      print("  Voices: " .. (#names > 0 and table.concat(names, " / ") or "-") ..
+            "  ->  " .. (m and tostring(m.name) or "no " .. GetLocale() .. " voice, using the game's default"))
+    end
     print(L["  Combat log active: "] .. (ns.combatLogAllowed and L["yes"] or L["no"]))
     print(L["  Buttons set up: "] .. (state.setupDone and L["yes"] or L["NO"]))
     print(L["  Window visible: "] .. (frame:IsShown() and L["yes"] or L["no"]) ..

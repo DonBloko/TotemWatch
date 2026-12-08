@@ -1,5 +1,10 @@
 # TotemWatch – Changelog
 
+## 1.5.2
+
+### Fixed
+- **Spoken warnings** now use a voice in your game client's language if one is installed in Windows (an English client on a German Windows used to read English text with a German voice). `/tw debug` lists the installed voices.
+
 ## 1.5.1
 
 ### Improved
