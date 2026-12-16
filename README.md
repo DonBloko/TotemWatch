@@ -13,7 +13,7 @@ TotemWatch shows which totems are missing in combat, recommends the right ones f
 - **Eight designs** – Classic, Minimal, Pillars, Bars, Compact, Focus, Two rows, Column – with the **Clean look** or Blizzard style, **round or square icons**, plus **Masque** support
 - **Named templates** for **Call of the Elements, Ancestors and Spirits** – TotemWatch sets up the game's totem bar for you; switch templates in combat by right-clicking the grip
 - **Dual talent spec** – templates for your calls and the totems on your buttons are saved per talent spec and switch automatically when you change spec
-- **Smart recommendations** – raid bosses (MC, Onyxia, BWL, ZG, AQ40, Naxx), about 30 classic dungeon bosses and the new Forever dungeons (Blizzard encounters, **DBM**, **BigWigs** or boss name), dangerous monsters, your group (melee, casters, healers by role, rogues, AoE) – every recommendation says why
+- **Smart recommendations** – raid bosses (MC, Onyxia, BWL, ZG, AQ40, Naxx), about 30 classic dungeon bosses and the new Forever dungeons (Blizzard encounters, **DBM**, **BigWigs** or boss name), dangerous monsters, your group (melee, casters, healers by role, rogues, AoE) – every recommendation says why; you can also switch recommendations off and keep your own totems
 - **Weapon enchant by role** – Windfury, Rockbiter or Flametongue depending on talents and weapon
 - **Emergency buttons** – Tremor, Poison Cleansing, Disease Cleansing and Grounding light up when danger is coming
 - **Warnings** – before a totem expires, when one is destroyed, when you are out of range – big messages and optional **spoken warnings**
