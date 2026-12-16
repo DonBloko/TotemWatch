@@ -1,5 +1,10 @@
 # TotemWatch – Changelog
 
+## 1.6.0
+
+### New
+- **Recommendations can be switched off** (options → Warnings → "Show recommendations"). Your buttons then stay exactly as you set them – no automatic assignment, no boss or group suggestions, no weapon enchant switching – and TotemWatch only reminds you when one of your totems is missing or about to expire.
+
 ## 1.5.2
 
 ### Fixed

@@ -316,7 +316,7 @@ function ns.CreateOptions()
     { key = "look",      label = L["Look"],      height = 330 },
     { key = "bar",       label = L["Bar"],       height = 300 },
     { key = "calls",     label = L["Calls"],     height = 520 },
-    { key = "alerts",    label = L["Warnings"],  height = 300 },
+    { key = "alerts",    label = L["Warnings"],  height = 330 },
     { key = "emergency", label = L["Emergency"], height = 260 },
     { key = "help",      label = L["Help"],      height = 140 },
     { key = "changes",   label = L["Changelog"], height = 400 },
@@ -700,7 +700,14 @@ function ns.CreateOptions()
   -----------------------------------------------------------------------
   p = pages.alerts
   AddHeader(p, LX, -8, L["Recommendations"])
-  AddCheck(p, LX, -28, "auto", L["Auto-assign buttons"],
+  AddCheck(p, LX, -28, "recommend", L["Show recommendations"],
+    L["TotemWatch suggests totems for your boss, group and situation. Off: your buttons stay as you set them, and TotemWatch only reminds you when one of these totems is missing or expiring."],
+    function()
+      wipe(ns.state.lastRec)
+      if ns.AutoWeapon then ns.AutoWeapon() end
+      if ns.Refresh then ns.SafeCall("Display", ns.Refresh) end
+    end)
+  AddCheck(p, LX, -54, "auto", L["Auto-assign buttons"],
     L["Out of combat, the totem buttons are set to the recommended totem."],
     function()
       wipe(ns.state.lastRec)
@@ -708,24 +715,24 @@ function ns.CreateOptions()
       TotemWatchDB.weaponManual = nil
       if ns.AutoWeapon then ns.AutoWeapon() end
     end)
-  AddCheck(p, LX, -54, "useBoss", L["Use boss rules"],
+  AddCheck(p, LX, -80, "useBoss", L["Use boss rules"],
     L["Recommendations per boss (detected via Blizzard, DBM or BigWigs)."])
-  AddCheck(p, LX, -80, "useOthers", L["Consider other shamans"],
+  AddCheck(p, LX, -106, "useOthers", L["Consider other shamans"],
     L["Detect totems of other shamans in your group and avoid duplicates."])
 
-  AddHeader(p, LX, -122, L["Messages"])
-  AddCheck(p, LX, -142, "messages", L["Messages in the middle of the screen"],
+  AddHeader(p, LX, -148, L["Messages"])
+  AddCheck(p, LX, -168, "messages", L["Messages in the middle of the screen"],
     L["Large messages for missing totems, fear and destroyed totems. Each message is shown only once."])
-  AddCheck(p, LX, -168, "sound", L["Warning sound"],
+  AddCheck(p, LX, -194, "sound", L["Warning sound"],
     L["Sound on urgent warnings (fear, destroyed totem)."])
-  AddCheck(p, LX, -194, "speak", L["Speak warnings (text to speech)"],
+  AddCheck(p, LX, -220, "speak", L["Speak warnings (text to speech)"],
     L["Important warnings are read out loud, e.g. “Tremor Totem now!”."],
     function(on) if on and ns.Speak then ns.Speak(L["TotemWatch voice warnings on"], true) end end)
-  AddButton(p, LX + 4, -230, L["Test warnings"], 140, function()
+  AddButton(p, LX + 4, -256, L["Test warnings"], 140, function()
     if ns.TestWarnings then ns.TestWarnings() end
   end)
   local moveMsg
-  moveMsg = AddButton(p, LX + 150, -230, L["Move messages"], 140, function()
+  moveMsg = AddButton(p, LX + 150, -256, L["Move messages"], 140, function()
     local on = ns.ToggleMessageMove and ns.ToggleMessageMove()
     moveMsg:SetText(on and L["Lock messages"] or L["Move messages"])
   end)

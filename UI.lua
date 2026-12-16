@@ -381,6 +381,9 @@ end
 ---------------------------------------------------------------------------
 -- Neuigkeiten je Version (neueste zuerst). Kurz und für Spieler geschrieben, nicht der volle Changelog.
 local NEWS = {
+  { version = "1.6.0", items = {
+    L["Recommendations can be switched off (options → Warnings): your buttons then stay as you set them, and TotemWatch only reminds you of missing or expiring totems."],
+  } },
   { version = "1.5.0", pic = "calls", items = {
     L["Dual talent spec: your call templates and the totems on your buttons are saved per talent spec and switch automatically when you change spec."],
     L["You find the switch at the top of /tw > Calls – the blue box also shows which spec is active."],

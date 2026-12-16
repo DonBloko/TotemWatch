@@ -46,6 +46,7 @@ local DEFAULTS = {
   afterCombat = 8,      -- Sekunden, die die Leiste nach dem Kampf sichtbar bleibt
   showTemplates = true, -- Vorlagen-Knopf links an der Leiste
   perSpec = true,       -- zweite Talentverteilung: Vorlagen und Knöpfe je Verteilung
+  recommend = true,     -- Empfehlungen (aus: Knöpfe bleiben, wie du sie belegst)
 }
 
 ---------------------------------------------------------------------------
@@ -864,6 +865,12 @@ end
 ---------------------------------------------------------------------------
 -- Liefert key, grund, dringend, hinweisZuAnderen, andereTotems
 local function Recommend(slot)
+  -- Empfehlungen aus: die Totems auf deinen Knöpfen gelten als gewünscht
+  if TotemWatchDB.recommend == false then
+    local a = ns.slots and ns.slots[slot] and ns.slots[slot]:GetAttribute("spell1")
+    local k = a and KeyFromName(a)
+    return k, k and L["Your choice"] or nil, false, nil, {}
+  end
   local now = GetTime()
   local cands = {}
   local function add(key, reason, urgent) cands[#cands + 1] = { key, reason, urgent } end
@@ -2616,7 +2623,7 @@ local function DefaultWeaponSpell() return (WeaponRecommend()) end
 
 -- Außerhalb des Kampfes: Waffen-Knopf auf die Empfehlung setzen (wenn nicht selbst gewählt)
 local function AutoWeapon()
-  if InCombatLockdown() or not TotemWatchDB.auto or TotemWatchDB.weaponManual then return end
+  if InCombatLockdown() or not TotemWatchDB.auto or TotemWatchDB.recommend == false or TotemWatchDB.weaponManual then return end
   local id = WeaponRecommend()
   local nm = id and SpellName(id)
   if nm and weaponBtn:GetAttribute("spell1") ~= nm then
@@ -3262,6 +3269,7 @@ end
 local function AutoAssign(s, key)
   state.curRec = state.curRec or {}
   state.curRec[s] = key                 -- aktuelle Empfehlung (für die Erkennung "eigene Wahl")
+  if TotemWatchDB.recommend == false then return end   -- Empfehlungen aus: nichts automatisch belegen
   if InCombatLockdown() or not state.setupDone then return end
   if key == state.lastRec[s] then return end
   state.lastRec[s] = key
@@ -3695,7 +3703,7 @@ local function Refresh()
     SetBorder(recallBtn, recallGrey and "NONE" or "COVERED", false)
   end
 
-  if TotemWatchDB.useBoss and state.boss and state.boss.note then hint(L["|cffaaaaaaNote: "] .. state.boss.note .. "|r") end
+  if TotemWatchDB.useBoss and TotemWatchDB.recommend ~= false and state.boss and state.boss.note then hint(L["|cffaaaaaaNote: "] .. state.boss.note .. "|r") end
   -- Kurze Hinweise: anzeigen, wie viele weitere es gibt (Rest steht im Tooltip der Knöpfe)
   if short and hintLine > 1 and hintWanted > hintLine - 1 then
     local last = hints[hintLine - 1]
