@@ -23,7 +23,7 @@ TotemWatch shows which totems are missing in combat, recommends the right ones f
 - **Multiple shamans** – avoids duplicate totems in your group
 - **Guided tour with pictures**, Help tab, "What's new" window and Changelog tab, minimap button, key bindings for every button
 - **Light on your CPU** – check with `/tw cpu`
-- **English and German**, more languages via CurseForge translations
+- **English, German and French**, more languages welcome
 
 ## Commands
 
@@ -44,7 +44,7 @@ Install via **CurseForge** or **Wago**, or copy the folder `TotemWatch` to `Worl
 
 ## Translations
 
-All texts live in `Locales.lua` (key = English text). Translations can be contributed on the CurseForge project page (*Localization*) or via a pull request.
+All texts live in `Locales.lua` (German) and `LocalesFR.lua` (French); the key is the English text. Translations and corrections can be contributed via a pull request or an issue.
 
 ## For developers – releasing
 

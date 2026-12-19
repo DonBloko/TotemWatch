@@ -1282,8 +1282,17 @@ local function BuildFlyout(main, ids)
     SecureHandlerSetFrameRef(main, "flyout", fly)
     SecureHandlerWrapScript(main, "OnClick", frame, TOGGLE_SNIPPET)
   end
-  local known = {}
-  for _, id in ipairs(ids) do if IsKnownId(id) then known[#known + 1] = id end end
+  local known, seenNames = {}, {}
+  for _, id in ipairs(ids) do
+    if IsKnownId(id) then
+      -- gleicher Zaubername unter zwei IDs (z.B. Wasserschild) -> nur einmal anzeigen
+      local n = SpellName(id)
+      if not (n and seenNames[n]) then
+        if n then seenNames[n] = true end
+        known[#known + 1] = id
+      end
+    end
+  end
   for i, id in ipairs(known) do
     local fb = fly.buttons[i]
     if not fb then
@@ -3007,8 +3016,10 @@ local function SetupSecure()
   BuildFlyout(callBtn, callIds)   -- Rechtsklick: Ruf auswählen
   if ns.UpdateCallLabels then ns.UpdateCallLabels() end   -- Vorlagen-Namen neben der Auswahl
   local callCur = KnownChoice(choice.call, callIds) or ns.callName
-  ns.moveName = FindKnownSpell({}, ns.MOVE_NAMES)
-  ns.recallName = FindKnownSpell({}, ns.RECALL_NAMES)
+  -- erst über den Namen (sicher in allen bekannten Sprachen), sonst über die Zauber-ID:
+  -- so funktionieren auch Sprachen, deren Namen hier nicht eingetragen sind
+  ns.moveName = FindKnownSpell({}, ns.MOVE_NAMES) or FindKnownSpell(ns.MOVE_IDS, {})
+  ns.recallName = FindKnownSpell({}, ns.RECALL_NAMES) or FindKnownSpell(ns.RECALL_IDS, {})
   -- Manakosten jetzt einlesen (außerhalb des Kampfes lesbar), für den Vergleich im Kampf
   for key in pairs(ns.TOTEMS) do
     if IsKnown(key) then ManaCost(TotemName(key)) end

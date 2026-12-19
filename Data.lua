@@ -59,17 +59,21 @@ ns.WEAPON_SPELLS = {
   8017,  -- Waffe des Felsbeißers
 }
 ns.SHIELD_SPELLS = {
-  24398, -- Wasserschild (TBC)
+  24398,  -- Wasserschild (TBC)
+  408510, -- Wasserschild (andere ID, z.B. bei Heilern auf WoW Forever gemeldet)
   324,   -- Blitzschlagschild
 }
 -- Drei verschiedene Zauber (WoW Forever):
 --   Totemic Recall:      entfernt alle Totems, gibt Mana zurück
 --   Totemic Call:        holt deine Totems zu dir (sie bleiben bestehen)
 --   Call of the Elements: stellt alle Totems der Totem-Leiste auf einmal
--- Recall und Call werden NUR über den Namen erkannt, da die Zauber-ID 36936 je nach
--- Spielversion mal "Totemic Call", mal "Totemic Recall" heißt. Bei Bedarf Namen ergänzen.
-ns.RECALL_NAMES = { "Totemic Recall", "Totemischer Rückruf" }
-ns.MOVE_NAMES   = { "Totemic Call", "Totemruf" }
+-- Recall und Call werden zuerst über den Namen erkannt, da die Zauber-ID 36936 je nach
+-- Spielversion mal "Totemic Call", mal "Totemic Recall" heißt. Nur wenn kein Name passt
+-- (andere Sprache), greifen die IDs von WoW Forever: 36936 = Recall, 437009 = Call.
+ns.RECALL_NAMES = { "Totemic Recall", "Totemischer Rückruf", "Rappel totémique" }
+ns.MOVE_NAMES   = { "Totemic Call", "Totemruf", "Appel totémique" }
+ns.RECALL_IDS   = { 36936 }
+ns.MOVE_IDS     = { 437009 }
 ns.CALL_IDS     = { 66842 }
 -- Die drei Rufe und ihre Seite auf der Totem-Leiste des Spiels (je 4 Totems)
 ns.CALLS = {
@@ -84,7 +88,7 @@ ns.MULTICAST_BASE = 132
 -- Alle Ränge der Schilde (für die Abfrage nach Zauber-ID im Kampf)
 ns.SHIELD_AURA_IDS = {
   324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, -- Blitzschlagschild
-  24398, 33736,                                          -- Wasserschild
+  24398, 33736, 408510,                                  -- Wasserschild
 }
 
 -- Buffs, die Totems auf Gruppenmitgliedern hinterlassen (für den Reichweiten-Check).

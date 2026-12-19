@@ -1,5 +1,14 @@
 # TotemWatch – Changelog
 
+## 1.7.0
+
+### New
+- **French translation** (frFR): the whole interface is now available in French. Feedback and corrections from French players are very welcome.
+
+### Fixed
+- **French client**: *Totemic Recall* ("Rappel totémique") and *Totemic Call* ("Appel totémique") are now recognised, so the totem icons and the recall handling work. In other languages (Spanish, Portuguese, Russian …) both spells are found by their spell IDs (36936 and 437009), so they no longer depend on the spell name.
+- **Water Shield** with spell ID 408510 (reported by a healer) is now recognised, in the shield button, the shield menu and the in-combat display.
+
 ## 1.6.0
 
 ### New

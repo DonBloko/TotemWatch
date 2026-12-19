@@ -2,6 +2,7 @@
 ## Title: |cff0070deTotemWatch|r |cff888888(WoW Forever)|r
 ## Notes: Totem helper for Shamans, made for WoW Forever: missing totems, smart recommendations (boss, DBM/BigWigs, group), warnings and a clickable totem bar.
 ## Notes-deDE: Totem-Helfer für Schamanen, gemacht für WoW Forever: fehlende Totems, Empfehlungen (Boss, DBM/BigWigs, Gruppe), Warnungen und klickbare Totem-Leiste.
+## Notes-frFR: Assistant de totems pour chamans, conçu pour WoW Forever : totems manquants, recommandations (boss, DBM/BigWigs, groupe), alertes et barre de totems cliquable.
 ## Author: donbloko
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\Spell_Nature_TremorTotem
@@ -12,6 +13,7 @@
 ## X-Website: https://github.com/DonBloko/TotemWatch
 
 Locales.lua
+LocalesFR.lua
 Data.lua
 Core.lua
 Illustrations.lua

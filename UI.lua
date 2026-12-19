@@ -381,6 +381,9 @@ end
 ---------------------------------------------------------------------------
 -- Neuigkeiten je Version (neueste zuerst). Kurz und für Spieler geschrieben, nicht der volle Changelog.
 local NEWS = {
+  { version = "1.7.0", items = {
+    L["French translation: the whole interface is now available in French. Water Shield with a different spell ID and French totem call names are recognised."],
+  } },
   { version = "1.6.0", items = {
     L["Recommendations can be switched off (options → Warnings): your buttons then stay as you set them, and TotemWatch only reminds you of missing or expiring totems."],
   } },
